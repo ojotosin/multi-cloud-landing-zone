@@ -100,8 +100,8 @@ variable "firewall_rules" {
     target_tags             = optional(list(string))
     source_service_accounts = optional(list(string))
     target_service_accounts = optional(list(string))
-    allow = optional(list(object({ protocol = string, ports = optional(list(string)) })), [])
-    deny  = optional(list(object({ protocol = string, ports = optional(list(string)) })), [])
+    allow                   = optional(list(object({ protocol = string, ports = optional(list(string)) })), [])
+    deny                    = optional(list(object({ protocol = string, ports = optional(list(string)) })), [])
   }))
   default = {}
 }
