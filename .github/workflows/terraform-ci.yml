@@ -1,0 +1,64 @@
+name: Terraform CI
+
+on:
+  pull_request:
+    paths: ["**/*.tf", "**/*.tfvars.example", ".github/workflows/terraform-ci.yml"]
+  push:
+    branches: [main]
+    paths: ["**/*.tf", "**/*.tfvars.example"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+      - run: terraform fmt -check -recursive -diff
+
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        directory:
+          - modules/aws/organizational-unit
+          - modules/aws/networking
+          - modules/azure/management-group
+          - modules/azure/networking
+          - modules/gcp/folder
+          - modules/gcp/networking
+          - landing-zones/aws/foundation
+          - landing-zones/azure/foundation
+          - landing-zones/gcp/foundation
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+      - name: Initialize without remote backend
+        working-directory: ${{ matrix.directory }}
+        run: terraform init -backend=false -input=false
+      - name: Validate configuration
+        working-directory: ${{ matrix.directory }}
+        run: terraform validate -no-color
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan Terraform configuration
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: "1"

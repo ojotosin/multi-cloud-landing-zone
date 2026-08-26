@@ -1,0 +1,5 @@
+bucket         = "replace-me-terraform-state"
+key            = "landing-zones/aws/dev/foundation.tfstate"
+region         = "us-east-1"
+encrypt        = true
+dynamodb_table = "replace-me-terraform-locks"

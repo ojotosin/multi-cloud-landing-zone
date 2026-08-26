@@ -1,0 +1,2 @@
+bucket = "replace-me-terraform-state"
+prefix = "landing-zones/gcp/dev/foundation"
