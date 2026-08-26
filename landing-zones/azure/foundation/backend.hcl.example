@@ -1,0 +1,5 @@
+resource_group_name  = "replace-me-tfstate-rg"
+storage_account_name = "replacemetfstate"
+container_name       = "tfstate"
+key                  = "landing-zones/azure/dev/foundation.tfstate"
+use_azuread_auth     = true

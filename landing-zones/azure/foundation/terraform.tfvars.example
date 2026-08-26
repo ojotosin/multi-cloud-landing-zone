@@ -1,0 +1,20 @@
+subscription_id = "00000000-0000-0000-0000-000000000000"
+tenant_id       = "00000000-0000-0000-0000-000000000000"
+location        = "eastus"
+environment     = "dev"
+organization_prefix = "acme"
+
+enable_management_group_hierarchy = false
+parent_management_group_id         = null
+
+network_name                = "acme-dev-core-vnet"
+network_resource_group_name = "acme-dev-network-rg"
+address_space               = ["10.20.0.0/16"]
+
+subnets = {
+  application = { address_prefixes = ["10.20.10.0/24"] }
+  data        = { address_prefixes = ["10.20.20.0/24"], service_endpoints = ["Microsoft.Storage", "Microsoft.Sql"] }
+  endpoints   = { address_prefixes = ["10.20.30.0/24"], private_endpoint_network_policies = "Disabled" }
+}
+
+tags = { Owner = "platform-engineering", CostCenter = "CC-1000", DataClass = "internal" }

@@ -1,0 +1,21 @@
+project_id     = "replace-me-host-project"
+organization_id = null
+default_region  = "us-central1"
+environment     = "dev"
+
+enable_folder_hierarchy = false
+network_name            = "acme-dev-core"
+
+subnets = {
+  application = {
+    region        = "us-central1"
+    ip_cidr_range = "10.30.10.0/24"
+  }
+  data = {
+    region        = "us-central1"
+    ip_cidr_range = "10.30.20.0/24"
+  }
+}
+
+enable_flow_logs = true
+enable_iap_ssh   = true

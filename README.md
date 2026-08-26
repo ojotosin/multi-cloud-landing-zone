@@ -1,373 +1,163 @@
-# Scalable Multi-Cloud Terraform Landing Zone Structure
+# Enterprise Multi-Cloud Terraform Landing Zone
 
-This repository provides a scalable Terraform project structure for building and managing enterprise landing zones across AWS, Azure, and Google Cloud Platform.
+[![Terraform CI](https://github.com/ojotosin/multi-cloud-landing-zone/actions/workflows/terraform-ci.yml/badge.svg)](https://github.com/ojotosin/multi-cloud-landing-zone/actions/workflows/terraform-ci.yml)
+[![Terraform](https://img.shields.io/badge/Terraform-%3E%3D1.6-7B42BC?logo=terraform)](https://www.terraform.io/)
+[![AWS](https://img.shields.io/badge/AWS-Foundation-232F3E?logo=amazonwebservices)](landing-zones/aws/foundation)
+[![Azure](https://img.shields.io/badge/Azure-Foundation-0078D4?logo=microsoftazure)](landing-zones/azure/foundation)
+[![GCP](https://img.shields.io/badge/GCP-Foundation-4285F4?logo=googlecloud)](landing-zones/gcp/foundation)
 
-The goal of this structure is to separate reusable Terraform modules, landing zone foundations, platform services, application workloads, environment configuration, lifecycle operations, and testing.
+Deployable Terraform baseline for governed AWS, Azure, and Google Cloud foundations. The repository provides reusable organization-hierarchy and networking modules, separate cloud state boundaries, secure defaults, environment-ready compositions, CI validation, and infrastructure security scanning.
 
----
+This is a foundation, not a single giant root module. Each cloud is initialized, planned, approved, and applied independently to limit blast radius and preserve native control-plane boundaries.
 
-## Repository Purpose
+## Implemented capabilities
 
-This repository is designed to support:
+| Cloud | Hierarchy | Network foundation | Security and operations |
+|---|---|---|---|
+| AWS | Standard organizational units | Custom VPC, public/private subnets, zonal NAT, route tables | VPC flow logs, CloudWatch retention, optional KMS encryption, required tags |
+| Azure | Platform, landing-zone, and sandbox management groups | Resource group, VNet, subnets, per-subnet NSGs | Private-endpoint policy control, service endpoints, optional Log Analytics |
+| GCP | Security, infrastructure, workloads, and sandbox folders | Custom-mode VPC and regional subnets | Default-route removal, Private Google Access, flow logs, IAP SSH, logged firewall rules |
 
-* Multi-cloud landing zone deployment
-* AWS Organizations and account structure
-* Azure Management Groups and subscriptions
-* Google Cloud Organizations, folders, and projects
-* Shared platform services
-* Centralized governance and security
-* Environment-based workload deployment
-* Account, subscription, and project vending
-* Infrastructure testing and validation
+## Control-plane architecture
 
----
+```mermaid
+flowchart TB
+    Engineer["Platform engineer"] --> Git["Pull request"]
+    Git --> Gates["Format · Validate · Trivy"]
+    Gates --> Approval["Cloud-specific approval"]
 
-## Repository Structure
+    Approval --> AWSState["AWS remote state"]
+    Approval --> AzureState["Azure remote state"]
+    Approval --> GCPState["GCP remote state"]
+
+    AWSState --> AWS["AWS Organizations and VPC"]
+    AzureState --> Azure["Azure management groups and VNet"]
+    GCPState --> GCP["GCP folders and VPC"]
+```
+
+## Network architecture
+
+```mermaid
+flowchart LR
+    Internet["Internet"] --> Edge["Cloud-native edge services"]
+    Edge --> Public["Public or ingress tier"]
+    Public --> Private["Private application tier"]
+    Private --> Data["Private data tier"]
+    Private --> Egress["Controlled egress"]
+    Public -. telemetry .-> Logs["Central logging"]
+    Private -. telemetry .-> Logs
+    Data -. telemetry .-> Logs
+```
+
+The modules create the network foundation. Workload load balancers, firewalls, databases, compute, and private endpoints remain in workload or platform states rather than being coupled to the landing-zone state.
+
+## Repository structure
 
 ```text
-infrastructure/
+.
 ├── modules/
+│   ├── aws/
+│   │   ├── networking/
+│   │   └── organizational-unit/
+│   ├── azure/
+│   │   ├── management-group/
+│   │   └── networking/
+│   └── gcp/
+│       ├── folder/
+│       └── networking/
 ├── landing-zones/
-├── platform/
-├── workloads/
+│   ├── aws/foundation/
+│   ├── azure/foundation/
+│   └── gcp/foundation/
 ├── environments/
-├── lifecycle/
-└── tests/
+├── docs/
+├── .github/workflows/
+├── CONTRIBUTING.md
+└── SECURITY.md
 ```
 
----
+## Requirements
 
-## Folder Overview
+- Terraform 1.6 or later
+- AWS provider 5.x, AzureRM provider 4.x, and Google provider 6.x
+- Cloud management-plane permissions only when hierarchy creation is enabled
+- Pre-created, encrypted remote-state storage for the selected cloud
+- Workload identity federation or another approved short-lived authentication mechanism
 
-### `modules/`
+## Quick start
 
-Reusable Terraform modules live here.
-
-Modules should be cloud-specific or cross-cloud.
-
-```text
-modules/
-├── aws/
-├── azure/
-├── gcp/
-└── cross-cloud/
-```
-
-Examples:
-
-* AWS account vending
-* Azure subscription vending
-* GCP project vending
-* Networking modules
-* Security modules
-* Logging modules
-* Compute modules
-* Database modules
-
----
-
-### `landing-zones/`
-
-This folder contains the core cloud foundation.
-
-It represents the organizational structure for each cloud provider.
-
-```text
-landing-zones/
-├── global/
-├── aws/
-├── azure/
-└── gcp/
-```
-
-Use this layer for:
-
-* AWS Organizations
-* AWS Organizational Units
-* AWS SCPs
-* Azure Management Groups
-* Azure Policy
-* Azure RBAC
-* GCP Folders
-* GCP Organization Policies
-* Central governance
-* Identity foundation
-* FinOps standards
-* Policy-as-code standards
-
----
-
-### `platform/`
-
-This folder contains shared infrastructure used by multiple applications, teams, and environments.
-
-```text
-platform/
-├── shared-services/
-├── networking/
-├── security/
-├── observability/
-├── data/
-└── developer-platform/
-```
-
-Use this layer for:
-
-* Shared services
-* Hub networking
-* DNS
-* VPN
-* Firewalls
-* SIEM
-* Secrets management
-* Central logging
-* Metrics
-* Dashboards
-* Data lake services
-* CI/CD
-* Internal developer platform
-* Service catalog
-
----
-
-### `workloads/`
-
-This folder contains application-specific infrastructure.
-
-Each application should have its own folder, with separate environments inside.
-
-```text
-workloads/
-├── app-001/
-│   ├── dev/
-│   ├── test/
-│   ├── staging/
-│   └── prod/
-```
-
-Use this layer for:
-
-* Application infrastructure
-* App-specific networking
-* App compute
-* App databases
-* App permissions
-* App monitoring
-* Environment-specific application deployments
-
----
-
-### `environments/`
-
-This folder stores environment-level variable files and backend configuration.
-
-```text
-environments/
-├── dev/
-├── test/
-├── staging/
-└── prod/
-```
-
-Each environment contains:
-
-```text
-backend.tfvars
-terraform.tfvars
-```
-
-Use this layer for:
-
-* Backend configuration
-* Environment variables
-* Region settings
-* Naming prefixes
-* Tagging values
-* Account, subscription, or project IDs
-
----
-
-### `lifecycle/`
-
-This folder contains operational workflows for managing the cloud estate.
-
-```text
-lifecycle/
-├── account-vending/
-├── subscription-vending/
-├── project-vending/
-├── access-reviews/
-├── policy-reviews/
-├── backup-reviews/
-├── dr-testing/
-├── decommissioning/
-└── quarantine-suspension/
-```
-
-Use this layer for:
-
-* Creating new AWS accounts
-* Creating new Azure subscriptions
-* Creating new GCP projects
-* Access review automation
-* Policy review automation
-* Backup review automation
-* Disaster recovery testing
-* Resource decommissioning
-* Quarantine and suspension workflows
-
----
-
-### `tests/`
-
-This folder contains infrastructure validation and testing.
-
-```text
-tests/
-├── unit/
-├── integration/
-├── policy/
-└── security/
-```
-
-Use this layer for:
-
-* Terraform module tests
-* Integration tests
-* Policy-as-code tests
-* Security validation
-* Compliance checks
-
----
-
-## Recommended Deployment Order
-
-The recommended deployment order is:
-
-```text
-1. landing-zones/global
-2. landing-zones/aws
-3. landing-zones/azure
-4. landing-zones/gcp
-5. platform/networking
-6. platform/security
-7. platform/observability
-8. platform/shared-services
-9. lifecycle/vending
-10. workloads/app-name/environment
-```
-
----
-
-## Design Principles
-
-This repository follows these principles:
-
-* Separate modules from deployments
-* Separate platform services from application workloads
-* Keep landing zones independent from workloads
-* Use environment-specific variable files
-* Reuse modules across cloud providers where possible
-* Keep governance and security centralized
-* Support account, subscription, and project vending
-* Support scalable multi-cloud operations
-* Keep production isolated from non-production
-* Use testing before applying changes broadly
-
----
-
-## Naming Standard
-
-Recommended naming format:
-
-```text
-<cloud>-<layer>-<service>-<environment>
-```
-
-Examples:
-
-```text
-aws-platform-network-prod
-azure-landingzone-policy-dev
-gcp-data-lake-prod
-aws-workload-app001-staging
-```
-
----
-
-## Environment Standards
-
-Recommended environments:
-
-```text
-dev
-test
-staging
-prod
-```
-
-Production workloads should be isolated from non-production workloads.
-
-Sandbox environments should be used for experimentation and should not contain production data.
-
----
-
-## Terraform Usage Example
-
-Example Terraform workflow:
+Choose one cloud foundation; do not run all three from the repository root.
 
 ```bash
-terraform init \
-  -backend-config=../../environments/dev/backend.tfvars
-
-terraform plan \
-  -var-file=../../environments/dev/terraform.tfvars
-
-terraform apply \
-  -var-file=../../environments/dev/terraform.tfvars
+cd landing-zones/aws/foundation
+cp terraform.tfvars.example terraform.tfvars
+cp backend.hcl.example backend.hcl
 ```
 
----
-
-## Git Workflow
-
-Recommended Git workflow:
+Replace example identifiers and CIDRs, then run:
 
 ```bash
-git checkout -b feature/new-landing-zone-component
-git add .
-git commit -m "Add new landing zone component"
-git push origin feature/new-landing-zone-component
+terraform fmt -recursive
+terraform init -backend-config=backend.hcl
+terraform validate
+terraform plan -out=tfplan
+terraform apply tfplan
 ```
 
-Changes should be reviewed through pull requests before merging into the main branch.
+Equivalent compositions are provided under `landing-zones/azure/foundation` and `landing-zones/gcp/foundation`.
 
----
+## Authentication
 
-## Current Status
+Use short-lived credentials:
 
-This repository currently contains the base folder structure for a scalable multi-cloud Terraform landing zone.
+- AWS: GitHub OIDC to an IAM role, IAM Identity Center locally, or another approved federation method.
+- Azure: federated workload identity for CI and Azure CLI authentication locally.
+- GCP: Workload Identity Federation for CI and Application Default Credentials locally.
 
-Terraform modules, provider-specific configurations, and deployment logic can be added incrementally.
+No module accepts access keys, client secrets, or service-account key files.
 
----
+## Organization hierarchy safety
 
-## Future Enhancements
+Hierarchy deployment is disabled by default in every foundation composition. Enable it only from the correct management account or tenant boundary after supplying the required parent identifier. Organizational changes can affect policy inheritance across many workloads and require a separately reviewed plan.
 
-Planned improvements may include:
+## CI and quality gates
 
-* Remote backend configuration
-* CI/CD pipeline integration
-* Terraform validation workflow
-* Security scanning
-* Policy-as-code enforcement
-* Cost estimation
-* Automated documentation
-* Drift detection
-* Account, subscription, and project vending automation
+Every Terraform pull request runs:
 
----
+1. Recursive formatting verification.
+2. Provider initialization without remote backends.
+3. Validation of all six modules and all three cloud compositions.
+4. Trivy configuration scanning that blocks high and critical findings.
 
-## Ownership
+Dependabot monitors GitHub Actions dependencies. See [CONTRIBUTING.md](CONTRIBUTING.md) for the module contract and review workflow.
 
-This repository is intended for platform engineering, cloud engineering, DevOps, security, and infrastructure teams responsible for managing enterprise cloud environments.
+## Enterprise operating model
+
+- Maintain separate state per cloud, environment, and lifecycle boundary.
+- Promote immutable module versions through environments.
+- Require protected approvals for production applies and destroys.
+- Test restrictive organization policies in a staging hierarchy before broad attachment.
+- Schedule drift-detection plans and investigate out-of-band changes.
+- Classify and tag resources for ownership, cost, environment, and data sensitivity.
+- Treat state and plan artifacts as sensitive data.
+
+See [Architecture Decisions](docs/ARCHITECTURE.md), [Operating Model](docs/OPERATIONS.md), and [Security Policy](SECURITY.md).
+
+## Current scope and roadmap
+
+The current release implements deployable hierarchy and networking foundations. Planned extension layers include:
+
+- AWS SCPs, CloudTrail organization trails, Config aggregation, GuardDuty, Security Hub, and account vending
+- Azure Policy initiatives, RBAC assignments, diagnostic settings, Virtual WAN, and subscription vending
+- GCP organization policies, centralized log sinks, Security Command Center integration, Shared VPC service projects, and project vending
+- OPA/Conftest policy tests, native Terraform tests, cost estimation, release automation, and generated module documentation
+
+These layers should remain separate states so failure or replacement in one platform service cannot destabilize the entire organization.
+
+## Cost and cleanup
+
+NAT gateways, log ingestion, and analytics workspaces incur ongoing charges. Review cloud pricing and the Terraform plan before deployment. Destroy nonproduction networking when it is no longer needed, but do not destroy organization hierarchy or shared-state resources without an approved migration and recovery plan.
+
+## Project summary
+
+Designed and implemented an enterprise multi-cloud Terraform landing-zone baseline spanning AWS, Azure, and GCP, with reusable hierarchy and networking modules, secure defaults, separate state boundaries, governance metadata, CI validation, security scanning, remote-state patterns, and documented operating controls.

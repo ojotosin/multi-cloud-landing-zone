@@ -1,0 +1,20 @@
+aws_region  = "us-east-1"
+environment = "dev"
+network_name = "acme-dev-core"
+vpc_cidr     = "10.10.0.0/16"
+
+enable_organization_hierarchy = false
+organization_root_id          = null
+
+subnets = {
+  public-a  = { cidr_block = "10.10.0.0/24", availability_zone = "us-east-1a", public = true }
+  public-b  = { cidr_block = "10.10.1.0/24", availability_zone = "us-east-1b", public = true }
+  private-a = { cidr_block = "10.10.10.0/24", availability_zone = "us-east-1a", public = false }
+  private-b = { cidr_block = "10.10.11.0/24", availability_zone = "us-east-1b", public = false }
+}
+
+tags = {
+  Owner      = "platform-engineering"
+  CostCenter = "CC-1000"
+  DataClass  = "internal"
+}
