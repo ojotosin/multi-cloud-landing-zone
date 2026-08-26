@@ -1,7 +1,7 @@
 locals {
-  public_subnets  = { for key, subnet in var.subnets : key => subnet if subnet.public }
-  private_subnets = { for key, subnet in var.subnets : key => subnet if !subnet.public }
-  nat_azs         = var.enable_nat_gateway ? toset(distinct([for subnet in values(local.private_subnets) : subnet.availability_zone])) : toset([])
+  public_subnets          = { for key, subnet in var.subnets : key => subnet if subnet.public }
+  private_subnets         = { for key, subnet in var.subnets : key => subnet if !subnet.public }
+  nat_azs                 = var.enable_nat_gateway ? toset(distinct([for subnet in values(local.private_subnets) : subnet.availability_zone])) : toset([])
   public_subnet_key_by_az = { for key, subnet in local.public_subnets : subnet.availability_zone => key }
 }
 
@@ -119,7 +119,7 @@ data "aws_iam_policy_document" "flow_logs" {
   count = var.enable_flow_logs ? 1 : 0
 
   statement {
-    actions = ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogGroups", "logs:DescribeLogStreams"]
+    actions   = ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogGroups", "logs:DescribeLogStreams"]
     resources = ["${aws_cloudwatch_log_group.flow_logs[0].arn}:*"]
   }
 }
