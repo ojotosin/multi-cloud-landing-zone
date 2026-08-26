@@ -62,12 +62,12 @@ variable "subnets" {
     address_prefixes                  = list(string)
     service_endpoints                 = optional(list(string), [])
     private_endpoint_network_policies = optional(string, "Enabled")
-    delegation = optional(object({ name = string, service_name = string, actions = list(string) }))
+    delegation                        = optional(object({ name = string, service_name = string, actions = list(string) }))
     security_rules = optional(list(object({
-      name = string, priority = number, direction = string, access = string, protocol = string,
-      source_port_range = string, destination_port_range = string,
-      source_address_prefix = string, destination_address_prefix = string,
-      source_application_security_group_ids = optional(list(string), []),
+      name                                       = string, priority = number, direction = string, access = string, protocol = string,
+      source_port_range                          = string, destination_port_range = string,
+      source_address_prefix                      = string, destination_address_prefix = string,
+      source_application_security_group_ids      = optional(list(string), []),
       destination_application_security_group_ids = optional(list(string), [])
     })), [])
   }))
